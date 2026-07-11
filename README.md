@@ -18,14 +18,13 @@ A RESTful API backend for a social feed application where users can create, view
 - User registration (first name, last name, email, password)
 - Login with JWT access and refresh tokens
 - Password hashing with bcrypt
-- Role-based access control (user, admin, superadmin)
 
 ### Post Management
-- Create posts with text content and optional image upload
+- Create posts with text content and image upload
 - View all public posts + own private posts (feed)
 - View single post with visibility enforcement
 - Update post content, visibility, and image
-- Delete post (owner only, admins can delete any)
+- Delete post (owner only)
 - Posts sorted by newest first with pagination
 
 ### Visibility
