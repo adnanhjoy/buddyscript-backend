@@ -1,6 +1,7 @@
 import express from "express";
 import { userRoutes } from "../modules/user/user.routes";
 import { authRoutes } from "../modules/auth/auth.routes";
+import { postRoutes } from "../modules/post/post.routes";
 
 export const routes = express.Router();
 
@@ -12,6 +13,10 @@ const moduleRoutes = [
   {
     path: "/auth",
     route: authRoutes,
+  },
+  {
+    path: "/posts",
+    route: postRoutes,
   },
 ];
 
