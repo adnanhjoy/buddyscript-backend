@@ -1,11 +1,11 @@
-import { Types } from 'mongoose';
+import { Types } from "mongoose";
 
 export interface IPost {
   _id?: Types.ObjectId;
+  content: string;
+  image?: string;
   author: Types.ObjectId;
-  title: string;
-  image: string;
-  visibility: 'public' | 'private';
+  visibility: "public" | "private";
   createdAt: Date;
   updatedAt: Date;
 }

@@ -1,27 +1,36 @@
 import mongoose from "mongoose";
+import { IPost } from "./post.interface";
 
-const PostSchema = new mongoose.Schema(
+const PostSchema = new mongoose.Schema<IPost>(
   {
-    title: {
+    content: {
       type: String,
-      required: true,
+      required: [true, "Post content is required"],
+      trim: true,
+      maxlength: [5000, "Post content cannot exceed 5000 characters"],
     },
     image: {
       type: String,
-      required: true,
+      default: "",
     },
     author: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+      index: true,
     },
     visibility: {
       type: String,
       enum: ["public", "private"],
       default: "public",
+      index: true,
     },
   },
-  { timestamps: true },
+  { timestamps: true, versionKey: false },
 );
 
-export const Post = mongoose.model("Post", PostSchema);
+PostSchema.index({ author: 1, createdAt: -1 });
+PostSchema.index({ visibility: 1, createdAt: -1 });
+PostSchema.index({ createdAt: -1 });
+
+export const Post = mongoose.model<IPost>("Post", PostSchema);

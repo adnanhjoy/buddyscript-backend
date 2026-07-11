@@ -1,15 +1,33 @@
 import { z } from "zod";
 
-// Create post validation schema
 const createPostSchema = z.object({
   body: z.object({
-    title: z.string().min(5, "Title must be at least 5 characters").trim(),
-    author: z.string().nonempty("Author is required"),
-    image: z.file().min(1, "Image is required"),
-    visibility: z.enum(["public", "private"]).default("public"),
+    content: z
+      .string()
+      .min(1, "Post content is required")
+      .max(5000, "Post content cannot exceed 5000 characters")
+      .trim(),
+    visibility: z.enum(["public", "private"]).default("public").optional(),
   }),
+});
+
+const updatePostSchema = z.object({
+  body: z
+    .object({
+      content: z
+        .string()
+        .min(1, "Post content cannot be empty")
+        .max(5000, "Post content cannot exceed 5000 characters")
+        .trim()
+        .optional(),
+      visibility: z.enum(["public", "private"]).optional(),
+    })
+    .refine((data) => data.content !== undefined || data.visibility !== undefined, {
+      message: "At least one field (content or visibility) must be provided",
+    }),
 });
 
 export const postValidation = {
   createPostSchema,
+  updatePostSchema,
 };

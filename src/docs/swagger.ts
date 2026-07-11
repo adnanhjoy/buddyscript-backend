@@ -48,6 +48,10 @@ const swaggerDefinition = {
       name: "Auth",
       description: "Auth management endpoints",
     },
+    {
+      name: "Posts",
+      description: "Post management endpoints",
+    },
   ],
 };
 
