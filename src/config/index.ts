@@ -10,4 +10,7 @@ export const config = {
   jwt_refresh_expires: process.env.JWT_REFRESH_EXPIRES,
   superadmin_email: process.env.SUPERADMIN_EMAIL,
   superadmin_password: process.env.SUPERADMIN_PASSWORD,
+  cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  cloudinary_api_key: process.env.CLOUDINARY_API_KEY,
+  cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET
 };

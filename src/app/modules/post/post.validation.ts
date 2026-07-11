@@ -5,7 +5,7 @@ const createPostSchema = z.object({
   body: z.object({
     title: z.string().min(5, "Title must be at least 5 characters").trim(),
     author: z.string().nonempty("Author is required"),
-    image: z.string().url("Invalid image URL").trim(),
+    image: z.file().min(1, "Image is required"),
     visibility: z.enum(["public", "private"]).default("public"),
   }),
 });

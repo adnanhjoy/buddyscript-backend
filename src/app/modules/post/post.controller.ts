@@ -5,9 +5,10 @@ import { postService } from "./post.service";
 import httpStatus from "http-status";
 
 // create post controller
-const createPostController = catchAsync(async (req: Request, res: Response) => {
+const createPostController = catchAsync(async (req: any, res: Response) => {
   const payload = req.body;
-  const result = await postService.createPostService(payload);
+  const file = req.file;
+  const result = await postService.createPostService(payload, file);
 
   sendResponse(res, {
     success: true,
