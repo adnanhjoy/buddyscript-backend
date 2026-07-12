@@ -52,6 +52,10 @@ const swaggerDefinition = {
       name: "Posts",
       description: "Post management endpoints",
     },
+    {
+      name: "Engagement",
+      description: "Engagement endpoints - likes, comments, replies",
+    },
   ],
 };
 
