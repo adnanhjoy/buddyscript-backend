@@ -25,6 +25,14 @@ const PostSchema = new mongoose.Schema<IPost>(
       default: "public",
       index: true,
     },
+    likeCount: {
+      type: Number,
+      default: 0,
+    },
+    commentCount: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true, versionKey: false },
 );

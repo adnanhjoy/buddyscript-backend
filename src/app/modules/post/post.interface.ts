@@ -6,6 +6,8 @@ export interface IPost {
   image?: string;
   author: Types.ObjectId;
   visibility: "public" | "private";
+  likeCount: number;
+  commentCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
