@@ -27,14 +27,6 @@ const createUserSchema = z.object({
         passwordRegex,
         "Password must contain at least one uppercase letter, one lowercase letter, one number and one special character",
       ),
-
-    role: z
-      .enum(["user", "admin", "superadmin"])
-      .refine((value) => ["user", "admin", "superadmin"].includes(value), {
-        message: "Role must be user, admin, or superadmin",
-      })
-      .optional()
-      .default("user"),
   }),
 });
 
@@ -72,9 +64,9 @@ const updateUserSchema = z.object({
         .optional(),
 
       role: z
-        .enum(["user", "admin", "superadmin"])
-        .refine((value) => ["user", "admin", "superadmin"].includes(value), {
-          message: "Role must be user, admin, or superadmin",
+        .enum(["user"])
+        .refine((value) => ["user"].includes(value), {
+          message: "Role must be user",
         })
         .optional(),
 
