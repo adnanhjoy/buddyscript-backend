@@ -3,6 +3,7 @@ import IUser from "../user/user.interface";
 import { User } from "../user/user.model";
 import bcrypt from "bcrypt";
 import {
+  cryptoHashToken,
   generateAccessToken,
   generateRefreshToken,
   hashToken,
@@ -72,7 +73,7 @@ const loginUserService = async (payload: IUser, res: Response) => {
   const refreshToken = generateRefreshToken(tokenPayload);
 
   // Hash & store refresh token
-  user.refreshToken = await hashToken(refreshToken);
+  user.refreshToken = await cryptoHashToken(refreshToken);
   user.refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL);
 
   await user.save();

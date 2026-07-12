@@ -1,10 +1,10 @@
 import ApiError from "../../../errors/ApiError";
 import IUser from "./user.interface";
 import { User } from "./user.model";
-import jwt, { Secret } from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import { config } from "../../../config";
+import crypto from "crypto";
 import {
+  cryptoHashToken,
   generateAccessToken,
   generateRefreshToken,
   hashToken,
@@ -41,14 +41,14 @@ const createUserAccountService = async (payload: IUser, res: Response) => {
   const refreshToken = generateRefreshToken(tokenPayload);
 
   // Store hashed refresh token
-  const hashedRefreshToken = await hashToken(refreshToken);
+  const hashedRefreshToken = await cryptoHashToken(refreshToken);
   user.refreshToken = hashedRefreshToken;
   user.refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL);
   await user.save({});
 
   // Return response
   const userObject = user.toObject();
-  const { password: _, refreshToken: __, } = userObject;
+  const { password: _, refreshToken: __ } = userObject;
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
@@ -195,24 +195,23 @@ const permanentDeleteUserService = async (
 };
 
 // Refresh token
+
 const refreshAccessTokenService = async (refreshToken: string) => {
   if (!refreshToken) {
     throw new ApiError(401, "Refresh token is required");
   }
 
-  let decoded: any;
-  try {
-    decoded = jwt.verify(refreshToken, config.jwt_refresh_secret as Secret);
-  } catch (error) {
-    throw new ApiError(401, "Invalid or expired refresh token");
-  }
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(refreshToken)
+    .digest("hex");
 
-  const user = await User.findById(decoded.userId).select(
-    "+refreshToken +refreshTokenExpiry",
-  );
+  const user = await User.findOne({
+    refreshToken: hashedToken,
+  }).select("+refreshToken +refreshTokenExpiry");
 
   if (!user) {
-    throw new ApiError(404, "User not found");
+    throw new ApiError(401, "Invalid refresh token");
   }
 
   if (!user.isActive) {
@@ -223,11 +222,6 @@ const refreshAccessTokenService = async (refreshToken: string) => {
     throw new ApiError(401, "Refresh token has expired");
   }
 
-  const isValidToken = await bcrypt.compare(refreshToken, user.refreshToken!);
-  if (!isValidToken) {
-    throw new ApiError(401, "Invalid refresh token");
-  }
-
   const tokenPayload: ITokenPayload = {
     userId: user._id.toString(),
     email: user.email,
@@ -236,7 +230,9 @@ const refreshAccessTokenService = async (refreshToken: string) => {
 
   const newAccessToken = generateAccessToken(tokenPayload);
 
-  return { accessToken: newAccessToken };
+  return {
+    accessToken: newAccessToken,
+  };
 };
 
 export const userService = {

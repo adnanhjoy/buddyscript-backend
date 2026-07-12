@@ -1,6 +1,7 @@
 import jwt, { Secret, SignOptions } from "jsonwebtoken";
 import { config } from "../config";
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 
 export interface ITokenPayload {
   userId: string;
@@ -13,6 +14,11 @@ export const hashToken = async (token: string): Promise<string> => {
   return await bcrypt.hash(token, 10);
 };
 
+// cryptho hash token 
+export const cryptoHashToken = (token: string): string => {
+  return crypto.createHash("sha256").update(token).digest("hex");
+};
+
 // Generate Access Token
 export const generateAccessToken = (payload: ITokenPayload): string => {
   const secret = config.jwt_access_secret as Secret;
@@ -20,7 +26,7 @@ export const generateAccessToken = (payload: ITokenPayload): string => {
 
   const options: SignOptions = {
     algorithm: "HS256",
-    expiresIn: "15m",
+    expiresIn: "7d",
   };
 
   return jwt.sign(payload, secret, options);
