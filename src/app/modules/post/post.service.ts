@@ -31,7 +31,7 @@ const getAllPostsService = async (query: any, userId: string) => {
   const skip = (Number(page) - 1) * Number(limit);
 
   const posts = await Post.find(filter)
-    .populate("author", "firstName lastName email avatar")
+    .populate("author", "firstName lastName avatar")
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(Number(limit))

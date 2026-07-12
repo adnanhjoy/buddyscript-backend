@@ -88,7 +88,6 @@ const loginUserService = async (payload: IUser, res: Response) => {
   });
 
   return {
-    user: safeUser,
     accessToken,
   };
 };

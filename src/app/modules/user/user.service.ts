@@ -48,7 +48,7 @@ const createUserAccountService = async (payload: IUser, res: Response) => {
 
   // Return response
   const userObject = user.toObject();
-  const { password: _, refreshToken: __, ...userResponse } = userObject;
+  const { password: _, refreshToken: __, } = userObject;
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
@@ -58,7 +58,6 @@ const createUserAccountService = async (payload: IUser, res: Response) => {
   });
 
   return {
-    user: userResponse,
     accessToken,
   };
 };

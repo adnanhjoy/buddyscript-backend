@@ -46,6 +46,7 @@ const userSchema = new Schema<IUser>(
     },
     avatar: {
       type: String,
+      default: "https://res.cloudinary.com/de5yqonxh/image/upload/v1767241327/avatar.jpg",
     },
     isActive: {
       type: Boolean,
