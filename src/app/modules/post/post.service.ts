@@ -1,5 +1,6 @@
 import { uploadToCloudinary } from "../../../config/cloudinary";
 import ApiError from "../../../errors/ApiError";
+import { Like } from "../engagement/engagement.model";
 import { Post } from "./post.model";
 
 const createPostService = async (
@@ -18,7 +19,8 @@ const createPostService = async (
     author: payload.author,
   });
 
-  return Post.findById(post._id).populate("author", "firstName lastName email avatar");
+  const created = await Post.findById(post._id).populate("author", "firstName lastName email avatar");
+  return { ...created?.toObject(), isLiked: false };
 };
 
 const getAllPostsService = async (query: any, userId: string) => {
@@ -39,8 +41,21 @@ const getAllPostsService = async (query: any, userId: string) => {
 
   const total = await Post.countDocuments(filter);
 
+  const postIds = posts.map((p: any) => p._id);
+  const likedPosts = await Like.find({
+    user: userId,
+    targetType: "post",
+    targetId: { $in: postIds },
+  }).select("targetId").lean();
+  const likedPostIds = new Set(likedPosts.map((l: any) => l.targetId.toString()));
+
+  const postsWithIsLiked = posts.map((post: any) => ({
+    ...post,
+    isLiked: likedPostIds.has(post._id.toString()),
+  }));
+
   return {
-    posts,
+    posts: postsWithIsLiked,
     pagination: {
       page: Number(page),
       limit: Number(limit),
@@ -63,7 +78,13 @@ const getSinglePostService = async (postId: string, userId: string) => {
     throw new ApiError(403, "You are not authorized to view this post");
   }
 
-  return post;
+  const liked = await Like.findOne({
+    user: userId,
+    targetType: "post",
+    targetId: postId,
+  }).lean();
+
+  return { ...post, isLiked: !!liked };
 };
 
 const updatePostService = async (
@@ -96,7 +117,15 @@ const updatePostService = async (
   }
 
   await post.save();
-  return post.populate("author", "firstName lastName email avatar");
+  const updated = await post.populate("author", "firstName lastName email avatar");
+
+  const liked = await Like.findOne({
+    user: userId,
+    targetType: "post",
+    targetId: postId,
+  }).lean();
+
+  return { ...updated.toObject(), isLiked: !!liked };
 };
 
 const deletePostService = async (
