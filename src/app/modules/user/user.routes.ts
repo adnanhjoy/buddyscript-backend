@@ -13,12 +13,6 @@ router.post(
   userController.createUserAccount,
 );
 
-router.post(
-  "/refresh-token",
-  validateRequest(userValidation.refreshTokenSchema),
-  userController.refreshAccessToken,
-);
-
 // Protected routes - All routes below require authentication
 router.use(authenticate);
 

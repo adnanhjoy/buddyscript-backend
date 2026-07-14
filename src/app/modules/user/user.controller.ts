@@ -104,20 +104,6 @@ const permanentDeleteUser = catchAsync(async (req: any, res: Response) => {
   });
 });
 
-// Refresh access token
-const refreshAccessToken = catchAsync(async (req: Request, res: Response) => {
-  const { refreshToken } = req.body;
-
-  const result = await userService.refreshAccessTokenService(refreshToken);
-
-  sendResponse(res, {
-    success: true,
-    statusCode: httpStatus.OK,
-    message: "Access token refreshed successfully",
-    data: result,
-  });
-});
-
 export const userController = {
   createUserAccount,
   getAllUsers,
@@ -125,5 +111,4 @@ export const userController = {
   updateUser,
   deleteUser,
   permanentDeleteUser,
-  refreshAccessToken,
 };

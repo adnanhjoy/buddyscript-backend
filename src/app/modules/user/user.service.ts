@@ -2,17 +2,30 @@ import ApiError from "../../../errors/ApiError";
 import IUser from "./user.interface";
 import { User } from "./user.model";
 import bcrypt from "bcrypt";
-import crypto from "crypto";
 import {
-  cryptoHashToken,
+  hashToken,
   generateAccessToken,
   generateRefreshToken,
-  hashToken,
   ITokenPayload,
 } from "../../../utils/tokenGenerate";
 import { Response } from "express";
+import { config } from "../../../config";
 
-const REFRESH_TOKEN_TTL = 7 * 24 * 60 * 60 * 1000;
+function parseExpiryToMs(expiry: string): number {
+  const match = expiry.match(/^(\d+)([smhd])$/);
+  if (!match) return 7 * 24 * 60 * 60 * 1000;
+  const value = parseInt(match[1], 10);
+  const unit = match[2];
+  const multipliers: Record<string, number> = {
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+  };
+  return value * multipliers[unit];
+}
+
+const REFRESH_TOKEN_TTL_MS = parseExpiryToMs(config.jwt_refresh_expires || "7d");
 
 // Create user account with tokens
 const createUserAccountService = async (payload: IUser, res: Response) => {
@@ -23,14 +36,11 @@ const createUserAccountService = async (payload: IUser, res: Response) => {
     throw new ApiError(400, "User already exists with this email");
   }
 
-  // Hash password
   const hashedPassword = await bcrypt.hash(password, 10);
   payload.password = hashedPassword;
 
-  // Create user
   const user = await User.create(payload);
 
-  // Generate tokens
   const tokenPayload: ITokenPayload = {
     userId: user._id.toString(),
     email: user.email,
@@ -40,26 +50,19 @@ const createUserAccountService = async (payload: IUser, res: Response) => {
   const accessToken = generateAccessToken(tokenPayload);
   const refreshToken = generateRefreshToken(tokenPayload);
 
-  // Store hashed refresh token
-  const hashedRefreshToken = await cryptoHashToken(refreshToken);
-  user.refreshToken = hashedRefreshToken;
-  user.refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL);
-  await user.save({});
-
-  // Return response
-  const userObject = user.toObject();
-  const { password: _, refreshToken: __ } = userObject;
+  user.refreshToken = hashToken(refreshToken);
+  user.refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+  await user.save({ validateModifiedOnly: true });
 
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
     secure: true,
     sameSite: "strict",
-    maxAge: REFRESH_TOKEN_TTL,
+    maxAge: REFRESH_TOKEN_TTL_MS,
+    path: "/",
   });
 
-  return {
-    accessToken,
-  };
+  return { accessToken };
 };
 
 // Get all users
@@ -194,47 +197,6 @@ const permanentDeleteUserService = async (
   return { message: "User permanently deleted" };
 };
 
-// Refresh token
-
-const refreshAccessTokenService = async (refreshToken: string) => {
-  if (!refreshToken) {
-    throw new ApiError(401, "Refresh token is required");
-  }
-
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(refreshToken)
-    .digest("hex");
-
-  const user = await User.findOne({
-    refreshToken: hashedToken,
-  }).select("+refreshToken +refreshTokenExpiry");
-
-  if (!user) {
-    throw new ApiError(401, "Invalid refresh token");
-  }
-
-  if (!user.isActive) {
-    throw new ApiError(403, "User account is deactivated");
-  }
-
-  if (!user.refreshTokenExpiry || user.refreshTokenExpiry < new Date()) {
-    throw new ApiError(401, "Refresh token has expired");
-  }
-
-  const tokenPayload: ITokenPayload = {
-    userId: user._id.toString(),
-    email: user.email,
-    role: user.role,
-  };
-
-  const newAccessToken = generateAccessToken(tokenPayload);
-
-  return {
-    accessToken: newAccessToken,
-  };
-};
-
 export const userService = {
   createUserAccountService,
   getAllUsersService,
@@ -242,5 +204,4 @@ export const userService = {
   updateUserService,
   deleteUserService,
   permanentDeleteUserService,
-  refreshAccessTokenService,
 };

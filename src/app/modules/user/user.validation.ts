@@ -75,15 +75,7 @@ const updateUserSchema = z.object({
     .strict(),
 });
 
-// Refresh token validation schema
-const refreshTokenSchema = z.object({
-  body: z.object({
-    refreshToken: z.string().nonempty({ message: "Refresh token is required" }),
-  }),
-});
-
 export const userValidation = {
   createUserSchema,
   updateUserSchema,
-  refreshTokenSchema,
 };
