@@ -22,13 +22,14 @@ interface AuthRequest extends Request {
 
 export const authenticate = catchAsync(
   async (req: AuthRequest, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
+    // Read from cookie first, then Authorization header
+    const token =
+      req.cookies?.auth ||
+      req.headers.authorization?.split(" ")[1];
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       throw new ApiError(401, "Unauthorized access. Please authenticate.");
     }
-
-    const token = authHeader.split(" ")[1];
 
     // Verify token
     let decoded: JwtPayload;

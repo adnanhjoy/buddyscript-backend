@@ -1,8 +1,5 @@
 import { z } from "zod";
 
-const passwordRegex =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-
 const loginSchema = z.object({
   body: z.object({
     email: z.string().email("Invalid email format").toLowerCase().trim(),
@@ -11,9 +8,12 @@ const loginSchema = z.object({
 });
 
 const refreshTokenSchema = z.object({
-  body: z.object({
-    refreshToken: z.string().nonempty({ message: "Refresh token is required" }),
-  }),
+  body: z
+    .object({
+      refreshToken: z.string().optional(),
+    })
+    .optional()
+    .default({}),
 });
 
 export const authValidation = {

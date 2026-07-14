@@ -18,7 +18,7 @@ const LOCK_TIME_MS = 15 * 60 * 1000;
 // Parse expiry string like "7d", "30d", "24h" to milliseconds
 function parseExpiryToMs(expiry: string): number {
   const match = expiry.match(/^(\d+)([smhd])$/);
-  if (!match) return 7 * 24 * 60 * 60 * 1000; // default 7d
+  if (!match) return 7 * 24 * 60 * 60 * 1000;
   const value = parseInt(match[1], 10);
   const unit = match[2];
   const multipliers: Record<string, number> = {
@@ -31,12 +31,22 @@ function parseExpiryToMs(expiry: string): number {
 }
 
 const REFRESH_TOKEN_TTL_MS = parseExpiryToMs(config.jwt_refresh_expires || "7d");
+const ACCESS_TOKEN_TTL_MS = parseExpiryToMs(config.jwt_access_expires || "15m");
 
-// Cookie options
+const isProd = config.node_env === "production";
+
+const ACCESS_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: isProd,
+  sameSite: "lax" as const,
+  maxAge: ACCESS_TOKEN_TTL_MS,
+  path: "/",
+};
+
 const REFRESH_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: true,
-  sameSite: "strict" as const,
+  secure: isProd,
+  sameSite: "lax" as const,
   maxAge: REFRESH_TOKEN_TTL_MS,
   path: "/",
 };
@@ -56,12 +66,13 @@ const issueTokenPair = async (user: any, res: Response) => {
   user.refreshTokenExpiry = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
   await user.save({ validateModifiedOnly: true });
 
+  res.cookie("auth", accessToken, ACCESS_COOKIE_OPTIONS);
   res.cookie("refreshToken", refreshToken, REFRESH_COOKIE_OPTIONS);
 
   return { accessToken };
 };
 
-// ─── Login ───────────────────────────────────────────────────────────
+// Login
 const loginUserService = async (payload: IUser, res: Response) => {
   const { email, password } = payload;
 
@@ -107,16 +118,15 @@ const loginUserService = async (payload: IUser, res: Response) => {
   return tokens;
 };
 
-// ─── Refresh Token (with rotation) ───────────────────────────────────
+// Refresh Token
 const refreshAccessTokenService = async (
-  refreshToken: string,
+  refreshToken: string | undefined,
   res: Response,
 ) => {
   if (!refreshToken) {
     throw new ApiError(401, "Refresh token is required");
   }
 
-  // 1. Verify the token signature
   let decoded: ITokenPayload;
   try {
     decoded = verifyRefreshToken(refreshToken);
@@ -124,7 +134,6 @@ const refreshAccessTokenService = async (
     throw new ApiError(401, "Invalid or expired refresh token");
   }
 
-  // 2. Find user by hashed token
   const hashedToken = hashToken(refreshToken);
 
   const user = await User.findOne({ refreshToken: hashedToken }).select(
@@ -132,8 +141,6 @@ const refreshAccessTokenService = async (
   );
 
   if (!user) {
-    // Token not found in DB — possibly reused after rotation or revoked
-    // Revoke all tokens for this user as a security measure
     if (decoded.userId) {
       await User.findByIdAndUpdate(decoded.userId, {
         $unset: { refreshToken: 1, refreshTokenExpiry: 1 },
@@ -146,18 +153,16 @@ const refreshAccessTokenService = async (
     throw new ApiError(403, "User account is deactivated");
   }
 
-  // 3. Check expiry from DB (defense-in-depth, JWT also has exp)
   if (!user.refreshTokenExpiry || user.refreshTokenExpiry < new Date()) {
     throw new ApiError(401, "Refresh token has expired. Please login again");
   }
 
-  // 4. ROTATE: issue new token pair, invalidate old refresh token
   const tokens = await issueTokenPair(user, res);
 
   return tokens;
 };
 
-// ─── Logout ──────────────────────────────────────────────────────────
+// Logout
 const logoutUserService = async (refreshToken: string, res: Response) => {
   if (refreshToken) {
     const hashedToken = hashToken(refreshToken);
@@ -167,10 +172,16 @@ const logoutUserService = async (refreshToken: string, res: Response) => {
     );
   }
 
+  res.clearCookie("auth", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    path: "/",
+  });
   res.clearCookie("refreshToken", {
     httpOnly: true,
-    secure: true,
-    sameSite: "strict",
+    secure: isProd,
+    sameSite: "lax",
     path: "/",
   });
 

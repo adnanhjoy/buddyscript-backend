@@ -17,8 +17,9 @@ const loginUserController = catchAsync(async (req: Request, res: Response) => {
 
 const refreshAccessTokenController = catchAsync(
   async (req: Request, res: Response) => {
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
     const result = await authService.refreshAccessTokenService(
-      req.body.refreshToken,
+      refreshToken,
       res,
     );
 
@@ -32,10 +33,8 @@ const refreshAccessTokenController = catchAsync(
 );
 
 const logoutUserController = catchAsync(async (req: Request, res: Response) => {
-  const result = await authService.logoutUserService(
-    req.body.refreshToken,
-    res,
-  );
+  const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+  const result = await authService.logoutUserService(refreshToken, res);
 
   sendResponse(res, {
     success: true,

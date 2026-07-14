@@ -10,11 +10,17 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import sanitizeRequest from "./app/middleware/sanitizeRequest";
+import { config } from "./config";
 
 // middleware
 const app = express();
 app.use(express.json());
-app.use(cors());
+app.use(
+  cors({
+    origin: config.client_url,
+    credentials: true,
+  }),
+);
 
 app.use(
   helmet({
