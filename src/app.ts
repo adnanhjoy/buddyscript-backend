@@ -41,7 +41,7 @@ app.use(compression());
 // rate limit for auth endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 15,
   message: {
     success: false,
     statusCode: httpStatus.TOO_MANY_REQUESTS,
